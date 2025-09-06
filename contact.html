@@ -1,0 +1,18 @@
+<div id="contactContainer"></div>
+<div id="cartContainer"></div>
+
+<script>
+  // Load Contact Section
+  fetch("contact.html")
+    .then(res => res.text())
+    .then(data => {
+      document.getElementById("contactContainer").innerHTML = data;
+    });
+
+  // Load Cart Sidebar
+  fetch("cart.html")
+    .then(res => res.text())
+    .then(data => {
+      document.getElementById("cartContainer").innerHTML = data;
+    });
+</script>

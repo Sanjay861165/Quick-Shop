@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuickShop Cart</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Cart bounce animation */
+    .cart-bounce {
+      animation: bounce 0.3s;
+    }
+    #products img:hover {
+      scale: 1.1;
+    }
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    /* Toast animation */
+    @keyframes slideUp {
+      0% { transform: translateY(100%); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes fadeOut {
+      0% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+    .toast-show {
+      animation: slideUp 0.5s ease-out forwards;
+    }
+    .toast-hide {
+      animation: fadeOut 0.5s ease-in forwards;
+    }
+  </style>
+</head>
+<body class="bg-blue-200">
+
+  <!-- Header -->
+  <header class="bg-teal-100 shadow p-4 flex justify-between items-center">
+    <a href="QUICKSHOP.HTML"><h1 class="text-2xl font-bold text-gray-800">My Shop</h1></a>
+    <button id="cartBtn" class="relative bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition">
+      Cart (<span id="cartCount">0</span>)
+    </button>
+  </header>
+
+  <!-- Products Section -->
+  <section id="products" class="py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <h3 class="text-3xl font-bold text-center mb-12 text-gray-900">Featured Products</h3>
+      <div id="productGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8"></div>
+    </div>
+  </section>
+
+  <!-- Overlay -->
+  <div id="cartOverlay" class="fixed inset-0 bg-black bg-opacity-50 hidden z-40"></div>
+
+  <!-- Cart Sidebar -->
+  <div id="cartSidebar" class="fixed right-0 top-0 h-full w-80 bg-white shadow-lg transform translate-x-full transition-transform duration-300 z-50 flex flex-col">
+    <!-- Header -->
+    <div class="flex justify-between items-center p-4 border-b">
+      <h2 class="text-xl font-bold">Your Cart</h2>
+      <button id="closeCart" class="text-gray-500 hover:text-gray-700">&times;</button>
+    </div>
+
+    <!-- Cart Items -->
+    <div id="cartItems" class="flex-1 overflow-y-auto p-4">
+      <p class="text-gray-500 text-center">Your cart is empty</p>
+    </div>
+
+    <!-- Footer -->
+    <div class="p-4 border-t">
+      <div class="flex justify-between items-center mb-4">
+        <span class="font-medium">Total:</span>
+        <span class="font-bold text-indigo-600">₹<span id="cartTotal">0.00</span></span>
+      </div>
+      <!-- Updated order button with id -->
+      <button id="placeOrderBtn" class="w-full bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700 transition">
+        Place Order
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-green-600 text-white px-6 py-3 rounded-lg shadow-lg opacity-0 pointer-events-none z-50 flex items-center space-x-3">
+    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toastMessage">Your order is confirmed!</span>
+  </div>
+
+  <script>
+    const products = [
+     { id: 1, name: "Classic White Shirt", price: 899, image: "https://encrypted-tbn0.gstatic.com/shopping?q=tbn:ANd9GcQbB5Mlbz1mbbfw61L9qnCmACDtt0A7ZQW7cdjM0i-gdvBFRG5HnTvXDzbabX8CC46Gu7zcytlKTht8eqFiEuGhOTtd-qNTtTM8nRXLsO4h" },
+      { id: 2, name: "Denim Jacket", price: 4000, image: "https://encrypted-tbn3.gstatic.com/shopping?q=tbn:ANd9GcRx6F_Y_jytqjt4aIf79J4pbh4sehnWS36h331XM-oen51-b6FNLChRPgtEixUYF-gGQhsx7-Fg1gBFOtsBG7HY9avehzdAvjMyMFkx2hJa0FMKN6SW3mBO" },
+      { id: 3, name: "Summer Dress", price: 200, image: "https://encrypted-tbn3.gstatic.com/shopping?q=tbn:ANd9GcQGSzKDFJ9LG2s0TNmTPyFvg1Z66vh4uHn6eBEQndXowqjEa2zcoyUkSzItEMfYdL2x6F3fFt0u5VqGJiz8iL0ZqL3qMGmtt5fTA0bGedmar031YIAEPJzeZQ" },
+      { id: 4, name: "Leather Boots", price: 2999, image: "https://craftandglory.in/cdn/shop/products/DSC00918.jpg?v=1707212580&width=1946" },
+      { id: 5, name: "Wool Sweater", price: 499, image: "https://cdn.shopify.com/s/files/1/0347/3225/files/Sweater2_grande.jpg?v=1545493289" },
+      { id: 7, name: "Sneakers", price: 3499, image: "https://rukminim2.flixcart.com/image/704/844/xif0q/shoe/n/v/x/8-run1056-tan-8-run-seven-tan-original-imahymtnrdmhffv2.jpeg?q=90&crop=false" },
+      { id: 8, name: "Casual Jeans", price: 999, image: "https://littleboxindia.com/cdn/shop/files/Men_s_Casual_Street_Flap_Pocket_Loose_Straight_Leg_Cargo_Denim_Jeans_Plain_Long_Distressed_Straight_Leg_Cargo_Light_Blue.jpg?v=1742193836" },
+      { id: 9, name: "Formal shirt", price: 250, image: "https://images.meesho.com/images/products/414982808/ntv5d_512.webp?width=512" },
+      { id: 10, name: "Mobile", price: 18500, image: "https://vasanthandco.in/UploadedFiles/productimages/20240711062552-%20%20(7).png" },
+      { id: 11, name: "Cap", price: 599, image: "https://i.pinimg.com/736x/23/73/a4/2373a497f1cc0f40303310026c271805.jpg" },
+      { id: 12, name: "Laptop", price: 70000, image: "https://dlcdnrog.asus.com/rog/media/1512145518987.webp" },
+      { id: 13, name: "Smartwatch", price: 2500, image: "https://ik.imagekit.io/travelsoftwares/blog/wp-content/uploads/2022/09/all-you-need-to-know-about-casio-watch-care.png" },
+      { id: 14, name: "Headphones", price: 1500, image: "https://www.hifichoice.com/images/styles/600_wide/public/Lensys_Pro_34_Pack_FN-1.jpg" },
+      { id: 15, name: "Sunglasses", price: 1200, image: "https://m.media-amazon.com/images/I/61NWHgDmqyL._SL1500_.jpg" },
+      { id: 16, name: "Backpack", price: 800, image: "https://i0.wp.com/lightbagtravel.com/wp-content/uploads/2020/12/61Ns-H-YLtL.jpg?resize=1024%2C1024&ssl=1" },  
+      { id: 17, name: "Iphone", price: 95000, image: "https://tse3.mm.bing.net/th/id/OIP.AfSLHU06eMuFAZF1iW7mMQHaE8?cb=thfc1&rs=1&pid=ImgDetMain&o=7&rm=3" },
+      { id: 18, name: "Bluetooth Speaker", price: 2200, image: "https://tse3.mm.bing.net/th/id/OIP.Jn6o-fvhUshj1-qexi9neQHaHa?cb=thfc1&rs=1&pid=ImgDetMain&o=7&rm=3" },
+      { id: 19, name: "Gaming Console", price: 30000, image: "https://m.media-amazon.com/images/I/61JGKhqxHxL._SL1500_.jpg" },
+      { id: 20, name: "Tablet", price: 15000, image: "https://sm.mashable.com/mashable_in/photo/default/oppo-pad-air-cover-copy_mj59.jpg" },
+      { id: 21, name: "Digital Camera", price: 45000, image: "https://tse1.mm.bing.net/th/id/OIP.HQXecD4BFRWHOndFISmt9gHaHM?cb=thfc1&rs=1&pid=ImgDetMain&o=7&rm=3" },
+      
+    ];
+
+    let cart = [];
+
+    // Render products
+    function renderProducts() {
+      const productGrid = document.getElementById('productGrid');
+      productGrid.innerHTML = products.map(product => `
+        <div class="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition duration-300">
+          <img src="${product.image}" alt="${product.name}" class="w-full h-64 object-cover">
+          <div class="p-6">
+            <h4 class="text-lg font-semibold mb-2 text-gray-900">${product.name}</h4>
+            <p class="text-2xl font-bold text-indigo-600 mb-4">₹${product.price}</p>
+            <button onclick="addToCart(${product.id})" class="w-full bg-indigo-600 text-white py-2 px-4 rounded-lg hover:bg-indigo-700 transition duration-300 font-medium">
+              Add to Cart
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Add to cart
+    function addToCart(productId) {
+      const product = products.find(p => p.id === productId);
+      const existingItem = cart.find(item => item.id === productId);
+
+      if (existingItem) {
+        existingItem.quantity += 1;
+      } else {
+        cart.push({ ...product, quantity: 1 });
+      }
+
+      updateCartUI();
+
+      const cartBtn = document.getElementById('cartBtn');
+      cartBtn.classList.add('cart-bounce');
+      setTimeout(() => cartBtn.classList.remove('cart-bounce'), 300);
+    }
+
+    // Remove from cart
+    function removeFromCart(productId) {
+      cart = cart.filter(item => item.id !== productId);
+      updateCartUI();
+    }
+
+    // Update quantity
+    function updateQuantity(productId, change) {
+      const item = cart.find(item => item.id === productId);
+      if (item) {
+        item.quantity += change;
+        if (item.quantity <= 0) {
+          removeFromCart(productId);
+        } else {
+          updateCartUI();
+        }
+      }
+    }
+
+    // Update cart UI
+    function updateCartUI() {
+      const cartCount = document.getElementById('cartCount');
+      const cartItems = document.getElementById('cartItems');
+      const cartTotal = document.getElementById('cartTotal');
+      
+      const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+      const totalPrice = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+      
+      cartCount.textContent = totalItems;
+      cartTotal.textContent = totalPrice.toFixed(2);
+
+      if (cart.length === 0) {
+        cartItems.innerHTML = '<p class="text-gray-500 text-center">Your cart is empty</p>';
+      } else {
+        cartItems.innerHTML = cart.map(item => `
+          <div class="flex items-center justify-between py-4 border-b">
+            <div class="flex items-center space-x-3">
+              <img src="${item.image}" alt="${item.name}" class="w-16 h-16 object-cover rounded">
+              <div>
+                <h4 class="font-medium text-gray-900">${item.name}</h4>
+                <p class="text-indigo-600 font-semibold">₹${item.price}</p>
+              </div>
+            </div>
+            <div class="flex items-center space-x-2">
+              <button onclick="updateQuantity(${item.id}, -1)" class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center hover:bg-gray-300">-</button>
+              <span class="w-8 text-center">${item.quantity}</span>
+              <button onclick="updateQuantity(${item.id}, 1)" class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center hover:bg-gray-300">+</button>
+              <button onclick="removeFromCart(${item.id})" class="ml-2 text-red-500 hover:text-red-700">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    // Sidebar toggle
+    document.getElementById('cartBtn').addEventListener('click', () => {
+      document.getElementById('cartSidebar').classList.remove('translate-x-full');
+      document.getElementById('cartOverlay').classList.remove('hidden');
+    });
+
+    document.getElementById('closeCart').addEventListener('click', () => {
+      document.getElementById('cartSidebar').classList.add('translate-x-full');
+      document.getElementById('cartOverlay').classList.add('hidden');
+    });
+
+    document.getElementById('cartOverlay').addEventListener('click', () => {
+      document.getElementById('cartSidebar').classList.add('translate-x-full');
+      document.getElementById('cartOverlay').classList.add('hidden');
+    });
+
+    // Toast function
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      const toastMessage = document.getElementById("toastMessage");
+
+      toastMessage.textContent = message;
+      toast.classList.remove("toast-hide");
+      toast.classList.add("toast-show");
+      toast.style.opacity = "1";
+
+      setTimeout(() => {
+        toast.classList.remove("toast-show");
+        toast.classList.add("toast-hide");
+        setTimeout(() => {
+          toast.style.opacity = "0";
+        }, 500);
+      }, 3000); // stays for 3s
+    }
+
+    // Place Order button
+    document.getElementById("placeOrderBtn").addEventListener("click", () => {
+      if (cart.length === 0) {
+        showToast("⚠️ Your cart is empty!");
+      } else {
+        showToast("✅ Your order is confirmed!");
+        cart = []; // clear cart after order
+        updateCartUI();
+        document.getElementById('cartSidebar').classList.add('translate-x-full');
+        document.getElementById('cartOverlay').classList.add('hidden');
+      }
+    });
+
+    // Init
+    renderProducts();
+  </script>
+</body>
+</html>
